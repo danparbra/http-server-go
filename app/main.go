@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"strings"
 )
 
 // Ensures gofmt doesn't remove the "net" and "os" imports above (feel free to remove this!)
@@ -29,10 +30,28 @@ func main() {
 	defer c.Close()
 	fmt.Println("Listening port 4221...")
 
-	// write data to the listened connection with slice of bytes
-	a, err := c.Write([]byte("HTTP/1.1 200 OK\r\n\r\n"))
+	// read contents of incoming request data
+	buffer := make([]byte, 1024)
+	n, err := c.Read(buffer)
 	if err != nil {
-		log.Fatal("Error writing to connection: ", err.Error())
+		log.Fatal("Error reading from connection: ", err.Error())
 	}
-	fmt.Println("Response has been written successfully!\nn: ", a)
+	data := string(buffer[:n])
+	fmt.Println("request data: ", data)
+
+	// parse to extract request target
+	parts := strings.Split(data, " ")
+
+	// write 404 in case URL path in request target is malformed
+	if parts[1] != "/" {
+		_, err := c.Write([]byte("HTTP/1.1 404 Not Found\r\n\r\n"))
+		if err != nil {
+			log.Fatal("Error writing to connection: ", err.Error())
+		}
+	} else {
+		_, err := c.Write([]byte("HTTP/1.1 200 OK\r\n\r\n"))
+		if err != nil {
+			log.Fatal("Error writing to connection: ", err.Error())
+		}
+	}
 }
