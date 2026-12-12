@@ -52,6 +52,8 @@ func main() {
 			content,
 		)
 		_, err = c.Write([]byte(response))
+	} else if reqTarget == "/" {
+		_, err = c.Write([]byte("HTTP/1.1 200 OK\r\n\r\n"))
 	} else {
 		_, err = c.Write([]byte("HTTP/1.1 404 Not Found\r\n\r\n"))
 	}
