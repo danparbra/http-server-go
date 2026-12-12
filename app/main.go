@@ -42,16 +42,21 @@ func main() {
 	// parse to extract request target
 	parts := strings.Split(data, " ")
 
-	// write 404 in case URL path in request target is malformed
-	if parts[1] != "/" {
-		_, err := c.Write([]byte("HTTP/1.1 404 Not Found\r\n\r\n"))
-		if err != nil {
-			log.Fatal("Error writing to connection: ", err.Error())
-		}
+	// serve in case endpoint echo present, else error
+	reqTarget := parts[1]
+	if strings.HasPrefix(reqTarget, "/echo/") {
+		content := strings.TrimPrefix(reqTarget, "/echo/")
+		response := fmt.Sprintf(
+			"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: %d\r\n\r\n%s",
+			len(content),
+			content,
+		)
+		_, err = c.Write([]byte(response))
 	} else {
-		_, err := c.Write([]byte("HTTP/1.1 200 OK\r\n\r\n"))
-		if err != nil {
-			log.Fatal("Error writing to connection: ", err.Error())
-		}
+		_, err = c.Write([]byte("HTTP/1.1 404 Not Found\r\n\r\n"))
+	}
+
+	if err != nil {
+		log.Println("Error writing to connection:", err)
 	}
 }
